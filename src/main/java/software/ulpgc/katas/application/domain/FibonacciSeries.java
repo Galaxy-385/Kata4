@@ -1,6 +1,5 @@
 package software.ulpgc.katas.application.domain;
 
-
 public class FibonacciSeries {
 
     public static int[] calculate(int n) {
