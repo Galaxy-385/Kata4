@@ -1,4 +1,3 @@
-
 package software.ulpgc.katas.application.usecases;
 
 import software.ulpgc.katas.application.UseCase;
@@ -14,10 +13,7 @@ public class FibonacciCalculationUseCase implements UseCase {
 
     @Override
     public String execute(String value) {
-        return serializer.serialize(FibonacciSeries.calculate(deserialize(value)));
-    }
-
-    private int deserialize(String value) {
-        return Integer.parseInt(value);
+        int n = Integer.parseInt(value);
+        return serializer.serialize(FibonacciSeries.calculate(n));
     }
 }
