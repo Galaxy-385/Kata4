@@ -1,4 +1,3 @@
-
 package software.ulpgc.katas;
 
 import io.javalin.Javalin;
@@ -9,7 +8,6 @@ import software.ulpgc.katas.infrastructure.adapters.endpoints.HolaEndPoint;
 import software.ulpgc.katas.application.usecases.FibonacciCalculationUseCase;
 
 public class Main {
-
     public static void main(String[] args) {
         Javalin.create(Main::configure).start(8081);
     }
