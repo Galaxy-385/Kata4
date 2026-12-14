@@ -136,5 +136,5 @@ Each iteration is documented through separate Git branches and commits.
 
 ## Video Explanation
 
-[Watch the explanatory video](VIDEO_URL)
+[Watch the explanatory video](https://youtu.be/HMyVz4hCbrc)
 
