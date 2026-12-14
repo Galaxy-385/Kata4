@@ -1,17 +1,19 @@
 package software.ulpgc.katas.application.domain;
 
 public class FibonacciSeries {
-
-    public static int[] calculate(int n) {
-        int[] result = new int[n];
-
-        int a = 0;
-        int b = 1;
+    public static long[] calculate(int n) {
+        long[] result = new long[n];
+        long a = 0;
+        long b = 1;
 
         for (int i = 0; i < n; i++) {
             result[i] = a;
-            a = b;
-            b += result[i];
+
+            if (i < n - 1) {
+                long next = a + b;
+                a = b;
+                b = next;
+            }
         }
 
         return result;
