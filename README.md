@@ -1,247 +1,174 @@
-# Kata 2 — Input and Output in Java
+# Kata 4 - Javalin Web Service
 
 ## Project Overview
 
-This project implements an employee data processing application in Java using `InputStream` and `OutputStream`.
+This project implements a small HTTP web service in Java using Javalin. It follows the Ports and Adapters architecture to separate the application logic from HTTP and JSON infrastructure.
 
-The application reads employee information from different input sources, transforms the data into domain objects, calculates the number of employees by gender, and writes the results to different output destinations.
+The service exposes two operations:
 
-The implementation follows a modular design that separates data access, data loading, summary calculation, and output responsibilities.
+- A greeting endpoint that receives a name through a path parameter.
+- A Fibonacci endpoint that receives the number of terms through a query parameter and returns the sequence as JSON.
 
-## Objectives
+The exercise focuses on HTTP routing, request parameters, JSON serialization, input validation, and appropriate HTTP response codes.
 
-- Read tabular data using `InputStream`.
-- Write results using `OutputStream`.
-- Support multiple input sources.
-- Support multiple output destinations.
-- Transform input rows into domain entities.
-- Separate data loading, calculation, and writing responsibilities.
-- Handle invalid data and input errors without unnecessarily interrupting the entire process.
+## Technologies and Dependencies
 
-## Technologies
-
-- Java 27
-- Maven
-- IntelliJ IDEA
-- Git and GitHub
+- **Java:** 27
+- **Maven:** Project and dependency management
+- **Javalin:** 7.2.4 - HTTP server and routing
+- **Gson:** 2.15.0 - JSON serialization
 
 ## Project Structure
 
-The application is located in `src/main/java/software/ulpgc/`.
-
 ```text
-src/
-└── main/
-    └── java/
-        └── software/
-            └── ulpgc/
-                ├── Employee.java
-                ├── Gender.java
-                ├── EmployeeLoader.java
-                ├── TsvEmployeeLoader.java
-                ├── EmployeeSource.java
-                ├── FileEmployeeSource.java
-                ├── UrlEmployeeSource.java
-                ├── EmployeeSummary.java
-                ├── EmployeeSummaryCalculator.java
-                ├── EmployeeSummaryWriter.java
+Kata4/
+├── pom.xml
+├── README.md
+└── src/
+    └── main/
+        └── java/
+            └── software/ulpgc/katas/
+                ├── application/
+                │   ├── domain/
+                │   │   └── FibonacciSeries.java
+                │   ├── ports/
+                │   │   └── SeriesSerializer.java
+                │   ├── usecases/
+                │   │   └── FibonacciCalculationUseCase.java
+                │   └── UseCase.java
+                ├── infrastructure/
+                │   └── adapters/
+                │       ├── endpoints/
+                │       │   ├── FibonacciEndPoint.java
+                │       │   └── HolaEndPoint.java
+                │       ├── EndPoint.java
+                │       └── JsonSeriesSerializer.java
                 └── Main.java
 ```
 
-### Main Components
+## Architecture
 
-| Class | Responsibility |
+The project uses the Ports and Adapters architecture:
+
+- **Domain:** `FibonacciSeries` calculates the Fibonacci sequence using `long` values.
+- **Ports:** `SeriesSerializer` defines the contract for serializing a Fibonacci sequence.
+- **Use Cases:** `FibonacciCalculationUseCase` coordinates the calculation and serialization.
+- **Infrastructure Adapters:** `FibonacciEndPoint` and `HolaEndPoint` handle HTTP requests. `JsonSeriesSerializer` converts the sequence into JSON using Gson.
+- **Application Interface:** `UseCase` defines the execution contract used by the endpoint.
+- **Main:** Starts the Javalin server and registers the HTTP routes.
+
+This separation keeps the Fibonacci calculation independent of Javalin and Gson.
+
+## HTTP API
+
+The server listens on port `8081`.
+
+### GET /hola/{name}
+
+Returns a greeting using the name supplied as a path parameter.
+
+**Example request:**
+
+```http
+GET http://localhost:8081/hola/Victor
+```
+
+**Response:**
+
+```text
+Hola Victor!!!
+```
+
+### GET /fibonacci?n={value}
+
+Calculates the first `n` terms of the Fibonacci sequence and returns them as a JSON array.
+
+The query parameter `n` is required and must be an integer between **0 and 92**, inclusive. The implementation uses Java's `long` type to avoid the integer overflow that occurs with `int` for larger Fibonacci values.
+
+**Successful request:**
+
+```http
+GET http://localhost:8081/fibonacci?n=7
+```
+
+**Response (200 OK):**
+
+```json
+[0,1,1,2,3,5,8]
+```
+
+**Validation and error responses:**
+
+| Request | Expected response |
 |---|---|
-| `Employee` | Represents an employee through their name and gender. |
-| `Gender` | Defines the supported gender values: `Male`, `Female`, and `Unknown`. |
-| `EmployeeLoader` | Defines the interface for loading employees from an `InputStream`. |
-| `TsvEmployeeLoader` | Reads TSV data and converts valid rows into employee objects. |
-| `EmployeeSource` | Defines the interface for opening an input source. |
-| `FileEmployeeSource` | Reads employee data from a local file. |
-| `UrlEmployeeSource` | Reads employee data from a URL. |
-| `EmployeeSummary` | Represents the calculated employee counts. |
-| `EmployeeSummaryCalculator` | Calculates the number of employees for each gender. |
-| `EmployeeSummaryWriter` | Writes the calculated summary to an `OutputStream`. |
-| `Main` | Coordinates the application components and selects the input source and output destination. |
+| `/fibonacci?n=10` | `200 OK` |
+| `/fibonacci?n=0` | `200 OK` with an empty JSON array |
+| `/fibonacci?n=92` | `200 OK` |
+| `/fibonacci` | `400 Bad Request` - missing parameter |
+| `/fibonacci?n=abc` | `400 Bad Request` - parameter is not an integer |
+| `/fibonacci?n=-1` | `400 Bad Request` - value is outside the allowed range |
+| `/fibonacci?n=93` | `400 Bad Request` - value is outside the allowed range |
 
-## Input Format
+Invalid requests receive a descriptive error message. Valid Fibonacci responses use the `application/json` content type.
 
-The application expects a TSV (Tab-Separated Values) file.
+## Build and Run
 
-- The first row contains the column headers.
-- Columns are separated by tab characters.
-- The employee name is read from the first column.
-- The employee gender is read from the sixth column.
+### Requirements
 
-Empty lines are ignored.
+- JDK 27
+- Maven
 
-Rows with missing required columns, empty employee names, or unsupported gender values are skipped with a warning.
+### Compile the project
 
-If the gender field is empty, the employee is assigned the `Unknown` gender instead of being discarded.
-
-## Compilation
-
-A compatible JDK and Maven installation are required.
-
-From the project root directory, execute:
+Run the following command from the project root:
 
 ```bash
 mvn clean compile
 ```
 
-## Execution
+### Run the application from IntelliJ IDEA
 
-The application accepts two optional arguments:
+1. Open the project as a Maven project.
+2. Wait for Maven to load the dependencies.
+3. Open `src/main/java/software/ulpgc/katas/Main.java`.
+4. Run the `main` method.
+5. The server will start at `http://localhost:8081`.
 
-1. Input source.
-2. Output destination.
+## Manual API Verification
 
-### Default execution
-
-If no arguments are provided, the application reads data from the configured URL and prints the summary to the console.
-
-```bash
-java -cp target/classes software.ulpgc.Main
-```
-
-### Read from a local file
+With the server running, use the following commands to check successful requests:
 
 ```bash
-java -cp target/classes software.ulpgc.Main employees.tsv
+curl -i "http://localhost:8081/hola/Victor"
+curl -i "http://localhost:8081/fibonacci?n=7"
+curl -i "http://localhost:8081/fibonacci?n=0"
+curl -i "http://localhost:8081/fibonacci?n=50"
+curl -i "http://localhost:8081/fibonacci?n=92"
 ```
 
-### Read from a URL
+Check invalid input handling with:
 
 ```bash
-java -cp target/classes software.ulpgc.Main "https://example.com/employees.tsv"
+curl -i "http://localhost:8081/fibonacci"
+curl -i "http://localhost:8081/fibonacci?n=abc"
+curl -i "http://localhost:8081/fibonacci?n=-1"
+curl -i "http://localhost:8081/fibonacci?n=93"
+curl -i "http://localhost:8081/fibonacci?n=100000000"
 ```
 
-### Write the summary to a file
 
-```bash
-java -cp target/classes software.ulpgc.Main employees.tsv summary.txt
-```
-
-The output destination can also be the console by using `-`:
-
-```bash
-java -cp target/classes software.ulpgc.Main employees.tsv -
-```
-
-The application supports both local files and URLs as input sources, and the console and local files as output destinations.
-
-## Example Output
-
-```text
-Male: 16
-Female: 8
-Unknown: 1
-```
-
-The values shown are illustrative. The actual counts depend on the input data.
-
-## Architecture and Design
-
-The application separates its responsibilities into different components.
-
-### Input Source
-
-The `EmployeeSource` interface abstracts the origin of the data.
-
-Its implementations are:
-
-- `FileEmployeeSource`, which opens a local file.
-- `UrlEmployeeSource`, which opens a remote resource using a URI.
-
-This allows the input source to change without modifying the loading or processing logic.
-
-### Data Loading
-
-The `EmployeeLoader` interface defines how employee data is loaded from an `InputStream`.
-
-`TsvEmployeeLoader` implements this interface by reading the TSV content, extracting the required fields, and creating `Employee` objects.
-
-Invalid rows are skipped with warnings, while employees with an empty gender field are assigned `Unknown`.
-
-### Summary Calculation
-
-`EmployeeSummaryCalculator` processes the list of employees and calculates the number of employees belonging to each gender.
-
-The resulting counts are stored in an `EmployeeSummary` object.
-
-This keeps the calculation independent of the input source and output destination.
-
-### Output
-
-`EmployeeSummaryWriter` receives an `EmployeeSummary` and writes its contents to an `OutputStream`.
-
-The same writer can therefore send the results to the console or to a file without changing the calculation logic.
-
-### Application Coordination
-
-`Main` connects all the components:
-
-1. Selects the input source.
-2. Opens the input stream.
-3. Loads the employee data.
-4. Calculates the summary.
-5. Selects the output destination.
-6. Writes the results.
-
-It also handles input and configuration errors by displaying understandable error messages.
-
-## Error Handling
-
-The application considers several possible problems:
-
-- Missing or inaccessible local input files.
-- Invalid or inaccessible URLs.
-- Empty input files.
-- Malformed TSV rows.
-- Missing required columns.
-- Empty employee names.
-- Unsupported gender values.
-- Empty gender fields.
-
-Malformed rows and unsupported gender values are skipped with warnings. Empty gender fields are represented by `Unknown`, allowing the employee to remain in the summary.
-
-Input and output streams are managed using try-with-resources in `Main`, ensuring that resources are properly closed.
-
-## Verification
-
-The application can be verified using the following scenarios:
-
-- Reading employee data from a local TSV file.
-- Reading employee data from a URL.
-- Printing the summary to the console.
-- Saving the summary to a local file.
-- Processing an input file containing empty gender fields.
-- Skipping malformed rows and unsupported gender values.
-- Handling missing files and inaccessible URLs.
-- Processing an empty input file.
-- Confirming that changing the order of the input rows does not change the summary.
-- Confirming that the same input data produces the same summary regardless of its source.
-
-The current Maven configuration does not include an automated testing dependency. These scenarios can be checked by executing the application with different input files and destinations.
+The valid Fibonacci requests should return `200 OK`; invalid requests should return `400 Bad Request`.
 
 ## Kata Repetitions
 
-The repository contains three development branches representing the successive kata iterations:
+The kata was implemented in three iterations, keeping the same domain and functional scope:
 
-- **Iteration 1:** Initial implementation of the employee processing application, establishing the basic domain model and input/output structure.
-- **Iteration 2:** Second implementation, developed in the `iteration-2` branch, repeating the same kata scope.
-- **Iteration 3:** Third implementation, developed in the `iteration-3` branch, repeating the same kata scope.
+- **Iteration 1:** `master`
+- **Iteration 2:** `iteration2`
+- **Iteration 3:** `iteration3`
 
-The `main` branch contains the consolidated implementation, including the separation of summary calculation from output writing and the improvements to data validation and error handling.
+Each iteration is represented by its own Git branch and commits.
 
-## Explanatory Video
+## Video Explanation
 
-**Video:** https://youtu.be/ha6qb0bAKgw
-
-The video explains the application's architecture, the use of `InputStream` and `OutputStream`, the different input sources and output destinations, and the responsibilities of the main components.
-
-Maximum duration: 7 minutes.
-
-## Repository
-
-**GitHub:** https://github.com/Galaxy-385/Kata2
+[Watch the explanatory video](https://youtu.be/HMyVz4hCbrc)
